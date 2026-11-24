@@ -23,9 +23,9 @@ class Camera:
 
             return None
 
-        self.increment_timestamp_ms()
-
         self.increment_frame_index()
+        
+        self.increment_timestamp_ms()
 
         return frame
 

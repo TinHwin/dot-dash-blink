@@ -9,6 +9,8 @@ def main():
     eyes_detector = EyesDetector(camera)
     blinks_analyzer = BlinksAnalyzer()
 
+    letters_buffer = ""
+
     try:
         while True:
             frame = camera.get_frame()
@@ -18,8 +20,16 @@ def main():
 
             landmarks = eyes_detector.get_landmarks(frame)
 
-            is_blinking = blinks_analyzer.is_blinking(landmarks)
-            
+            blink_analyzed = blinks_analyzer.analyze_blink(
+                eyes_detector.landmarks,
+                camera.get_timestamp_ms()
+            )
+
+            if blink_analyzed is not None:                
+                letters_buffer += blink_analyzed
+
+            print(letters_buffer)
+
             cv.imshow(
                 "MediaPipe Facial Landmarks",
                 frame

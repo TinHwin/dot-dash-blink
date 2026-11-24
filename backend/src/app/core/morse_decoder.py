@@ -43,3 +43,4 @@ MORSE_CODE_CHART = {
     "9": "----."
 }
 
+class MorseDecoder(self):
