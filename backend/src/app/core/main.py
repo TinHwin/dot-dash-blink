@@ -5,6 +5,21 @@ from eyes_detector import EyesDetector
 from blinks_analyzer import BlinksAnalyzer
 from morse_decoder import MorseDecoder
 
+@app.post("/face-landmarks")
+async def receive_face_landmarks(face_landmarks):
+    if not face_landmarks:
+        return {
+            "message": "No face landmarks"
+        }
+
+    landmarks = face_landmarks[0]
+
+    print("Total landmarks:", len(landmarks))
+
+    return {
+        "message": "Landmarks recieved successfully"
+    }
+
 def main():
     camera = Camera()
     eyes_detector = EyesDetector(camera)
