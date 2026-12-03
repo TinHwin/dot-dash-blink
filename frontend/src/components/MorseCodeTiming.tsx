@@ -5,6 +5,39 @@ import Slider from '@mui/material/Slider'
 function MorseCodeTiming() {
     const [dotDuration, setDotDuration] = useState(500)
 
+    useEffect(() => {
+        const sendDotDuration = async () => {
+            try {
+                const response = await fetch(
+                    "http://localhost:8000/morse/dot-duration",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(
+                            dotDuration
+                        )
+                    }
+                )
+
+                console.log("HTTP Status:", response.status);
+                
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(JSON.stringify(data));
+                }
+
+                console.log("FastAPI response:", data)
+            } catch (error) {
+                console.error("Error sending dot duration:", error)
+            }
+        }
+
+        sendDotDuration()
+    }, [dotDuration]);
+
     return (
         <div
             className="flex flex-col bg-[#FFFFFF] w-[80%] rounded-md p-4 gap-4"

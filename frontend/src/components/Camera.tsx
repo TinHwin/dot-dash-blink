@@ -31,17 +31,24 @@ function Camera() {
 
     const [faceResults, setFaceResults] = useState(null);
 
-    const sendFaceLandmarks = async (faceLandmarks) => {
+    const sendFaceLandmarks = async (faceLandmarksResult, timestampMS) => {
         try {
+            console.log(faceLandmarksResult)
             const response = await fetch(
-                "http://localhost:8000/face-landmarks",
+                "http://localhost:8000/face/face-landmarker-result",
                 {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        faceLandmarks: faceLandmarks
+                        timestampMS: timestampMS,
+                        faceLandmarks: faceLandmarksResult.faceLandmarks,
+                        faceBlendshapes: faceLandmarksResult.faceBlendshapes?.map(
+                            faceBlendshape => faceBlendshape.faceBlendshapes?.map(
+                                faceBlendshape => faceBlendshape.categories
+                            ) ?? []
+                        )
                     })
                 }
             )
@@ -107,12 +114,14 @@ function Camera() {
 
             context.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
 
+            const timestampMS = performance.now()
+
             const resultResponse = faceLandmarkerRef.current.detectForVideo(
                 videoRef.current,
-                performance.now()
+                timestampMS
             )
 
-            sendFaceLandmarks(resultResponse.faceLandmarks)
+            sendFaceLandmarks(resultResponse, timestampMS)
 
             if (resultResponse.faceLandmarks.length > 0) {
                 resultResponse.faceLandmarks.forEach((landmark) => {

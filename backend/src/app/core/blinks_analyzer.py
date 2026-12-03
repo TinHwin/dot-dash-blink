@@ -1,16 +1,23 @@
 class BlinksAnalyzer:
     def __init__(self):
-        self.time_unit_ms = 500
+        self._time_unit_ms = 500
 
-        self.dot_ms = self.time_unit_ms
-        self.dash_ms = self.time_unit_ms * 3
+        self._dot_ms = self._time_unit_ms
+        self._dash_ms = self._time_unit_ms * 3
 
-        self.symbol_gap_ms = self.time_unit_ms
-        self.letter_gap_ms = self.time_unit_ms * 3
-        self.word_gap_ms = self.time_unit_ms * 7
+        self._symbol_gap_ms = self._time_unit_ms
+        self._letter_gap_ms = self._time_unit_ms * 3
+        self._word_gap_ms = self._time_unit_ms * 7
 
-        self.eyes_opened_start_time = None
-        self.eyes_closed_start_time = None
+        self._eyes_opened_start_time = None
+        self._eyes_closed_start_time = None
+
+    def get_time_unit_ms(self):
+        return self._time_unit_ms
+
+    def update_time_unit_ms(self, time_unit_ms):
+        if time_unit_ms:
+            self._time_unit_ms = time_unit_ms
 
     def get_eye_aspect_ratio(self, landmarks, side):
         if side == "left":
@@ -51,34 +58,34 @@ class BlinksAnalyzer:
 
         # Eyes are opened
         if is_blinking == False:
-            if self.eyes_opened_start_time is None:
-                self.eyes_opened_start_time = timestamp_ms
+            if self._eyes_opened_start_time is None:
+                self._eyes_opened_start_time = timestamp_ms
 
-                if self.eyes_closed_start_time is not None:
+                if self._eyes_closed_start_time is not None:
 
-                    eyes_closed_duration = timestamp_ms - self.eyes_closed_start_time
+                    eyes_closed_duration = timestamp_ms - self._eyes_closed_start_time
                 
-                    self.eyes_closed_start_time = None
+                    self._eyes_closed_start_time = None
                 
-                    if eyes_closed_duration >= self.dash_ms:
+                    if eyes_closed_duration >= self._dash_ms:
                         return "-"
-                    elif eyes_closed_duration >= self.dot_ms:
+                    elif eyes_closed_duration >= self._dot_ms:
                         return "."
                     else:
                         return None
         # Eyes are closed
         else:
-            if self.eyes_closed_start_time is None:
-                self.eyes_closed_start_time = timestamp_ms
+            if self._eyes_closed_start_time is None:
+                self._eyes_closed_start_time = timestamp_ms
             
-                if self.eyes_opened_start_time is not None:
-                    eyes_opened_duration = timestamp_ms - self.eyes_opened_start_time
+                if self._eyes_opened_start_time is not None:
+                    eyes_opened_duration = timestamp_ms - self._eyes_opened_start_time
                 
-                    self.eyes_opened_start_time = None
+                    self._eyes_opened_start_time = None
                 
-                    if eyes_opened_duration >= self.word_gap_ms:
+                    if eyes_opened_duration >= self._word_gap_ms:
                         return "/"
-                    elif eyes_opened_duration >= self.letter_gap_ms:
+                    elif eyes_opened_duration >= self._letter_gap_ms:
                         return " "
                     else:
                         return None

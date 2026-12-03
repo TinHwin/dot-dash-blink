@@ -1,61 +1,72 @@
 import cv2 as cv
 
-from camera import Camera
-from eyes_detector import EyesDetector
-from blinks_analyzer import BlinksAnalyzer
-from morse_decoder import MorseDecoder
+from contextlib import asynccontextmanager
+from threading import Thread
 
-@app.post("/face-landmarks")
-async def receive_face_landmarks(face_landmarks):
-    if not face_landmarks:
-        return {
-            "message": "No face landmarks"
-        }
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 
-    landmarks = face_landmarks[0]
+from app.api.router import router
 
-    print("Total landmarks:", len(landmarks))
+from app.core.camera import Camera
+from app.core.eyes_detector import EyesDetector
+from app.core.blinks_analyzer import BlinksAnalyzer
+from app.core.morse_decoder import MorseDecoder
 
-    return {
-        "message": "Landmarks recieved successfully"
-    }
-
-def main():
-    camera = Camera()
-    eyes_detector = EyesDetector(camera)
-    blinks_analyzer = BlinksAnalyzer()
-    morse_decoder = MorseDecoder()
+def main(app: FastAPI):
+    camera = app.state.camera
+    eyes_detector = app.state.eyes_detector
+    blinks_analyzer = app.state.blinks_analyzer
+    morse_decoder = app.state.morse_decoder
 
     try:
         while True:
-            frame = camera.get_frame()
-
-            if frame is None:
-                break
-
-            landmarks = eyes_detector.get_landmarks(frame)
-
+            face_landmarks = eyes_detector.get_face_landmarks()
+            timestamp_ms = camera.get_timestamp_ms()
+            
             morse = blinks_analyzer.analyze_blink(
-                eyes_detector.landmarks,
-                camera.get_timestamp_ms()
+                face_landmarks,
+                timestamp_ms
             )
 
-            if morse is not None:                
+            if morse is not None:
                 morse_decoder.update_morse_buffer(morse)
-
-            print(morse_decoder.get_morse_buffer())
-
-            print(morse_decoder.get_decoded_str())
-
-            cv.imshow(
-                "MediaPipe Facial Landmarks",
-                frame
-            )
-
-            if cv.waitKey(1) & 0xFF == ord("q"):
-                break 
     finally:
-        camera.release()
+        print()
 
-if __name__ == "__main__":
-    main()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.camera = Camera()
+    app.state.eyes_detector = EyesDetector()
+    app.state.blinks_analyzer = BlinksAnalyzer()
+    app.state.morse_decoder = MorseDecoder()
+
+    # Start up
+    main_thread = Thread(target=main, args=(app,), daemon=True)
+    main_thread.start()
+
+    yield
+
+    # Shut down
+
+app = FastAPI(
+    title="Blinking Morse Code API",
+    description="API for detecting facial landmarks and Morse code processing.",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+app.include_router(router)
+
+@app.get("/")
+async def root():
+    return {
+        "message": "Backend is online."
+    }

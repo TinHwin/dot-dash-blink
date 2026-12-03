@@ -15,27 +15,17 @@ BaseOptions = mp.tasks.BaseOptions
 
 FaceLandmarker = mp.tasks.vision.FaceLandmarker
 
-FaceLandmarkerOptions = (
-    mp.tasks.vision.FaceLandmarkerOptions
-)
-
-VisionRunningMode = mp.tasks.vision.RunningMode
-
-options = FaceLandmarkerOptions(
-    base_options = BaseOptions(
-        model_asset_path = str(MODEL_PATH)
-    ),
-    running_mode = VisionRunningMode.VIDEO,
-    num_faces = 1,
-    output_face_blendshapes = True
-)
-
-landmarker = FaceLandmarker.create_from_options(options)
 
 class EyesDetector:
-    def __init__(self, camera):
-        self.camera = camera
+    def __init__(self):
+        self._face_landmarks = []
         self.landmarks = []
+
+    def get_face_landmarks(self):
+        return self._face_landmarks
+
+    def set_face_landmarks(self, face_landmarks):
+        self._face_landmarks = face_landmarks
 
     def get_landmarks(self, bgr_frame):
         # Convert BGR to RGB
