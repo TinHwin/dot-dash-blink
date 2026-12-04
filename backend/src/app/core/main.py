@@ -1,4 +1,4 @@
-import cv2 as cv
+import time
 
 from contextlib import asynccontextmanager
 from threading import Thread
@@ -21,9 +21,14 @@ def main(app: FastAPI):
 
     try:
         while True:
+            if not camera.get_is_camera_enabled():
+                time.sleep(0.1)
+
+                continue
+
             face_landmarks = eyes_detector.get_face_landmarks()
             timestamp_ms = camera.get_timestamp_ms()
-            
+
             morse = blinks_analyzer.analyze_blink(
                 face_landmarks,
                 timestamp_ms
@@ -31,6 +36,7 @@ def main(app: FastAPI):
 
             if morse is not None:
                 morse_decoder.update_morse_buffer(morse)
+                #print(morse_decoder.get_morse_buffer())
     finally:
         print()
 

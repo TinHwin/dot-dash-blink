@@ -21,20 +21,20 @@ class BlinksAnalyzer:
 
     def get_eye_aspect_ratio(self, landmarks, side):
         if side == "left":
-            upper = landmarks[0][159]
-            lower = landmarks[0][145]
-            outer = landmarks[0][33]
-            inner = landmarks[0][133]
+            upper = landmarks[159]
+            lower = landmarks[145]
+            outer = landmarks[33]
+            inner = landmarks[133]
 
             vertical = abs(upper.y - lower.y)
             horizontal = abs(outer.x - inner.x)
 
             return vertical / horizontal
         elif side == "right":
-            upper = landmarks[0][386]
-            lower = landmarks[0][374]
-            outer = landmarks[0][263]
-            inner = landmarks[0][362]
+            upper = landmarks[386]
+            lower = landmarks[374]
+            outer = landmarks[263]
+            inner = landmarks[362]
 
             vertical = abs(upper.y - lower.y)
             horizontal = abs(outer.x - inner.x)

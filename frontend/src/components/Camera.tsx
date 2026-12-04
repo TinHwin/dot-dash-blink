@@ -21,6 +21,7 @@ function Camera() {
 
     const drawingUtilsRef = useRef(null);
 
+    const lastFaceLandmarkerResultRequestRef = useRef(0);
     const lastVideoTimeRef = useRef(-1);
     const animationFrameRef = useRef(null);
 
@@ -30,6 +31,9 @@ function Camera() {
     const [isCameraLoading, setIsCameraLoading] = useState(false);
 
     const [faceResults, setFaceResults] = useState(null);
+
+    const [morseCode, setMorseCode] = useState('');
+    const [decodedText, setDecodedText] = useState('');
 
     const sendFaceLandmarks = async (faceLandmarksResult, timestampMS) => {
         try {
@@ -67,17 +71,61 @@ function Camera() {
         }
     }
 
+    const sendIsCameraEnabled = async () => {
+        try {
+            const response = await fetch(
+                'http://localhost:8000/camera/is-camera-enabled',
+                {
+                    method: 'POST',
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        isCameraEnabled: isCameraEnabled
+                    })
+                }
+            )
+
+            console.log("HTTP Status:", response.status);
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(JSON.stringify(data));
+            }
+
+            console.log("FastAPI response:", data)
+        } catch (error) {
+            console.error("Error sending is camera enabled:", error)
+        }
+    }
+
+    useEffect(() => {
+        sendIsCameraEnabled()
+    }, [isCameraEnabled])
+
+    useEffect(() => {
+        const interval = setInterval(async () => {
+            try {
+                const response = await fetch(
+                    "http://localhost:8000/morse/morse-result"
+                );
+
+                const data = await response.json()
+
+                setMorseCode(data.morseCode);
+                setDecodedText(data.decodedText);
+            } catch (error) {
+                console.error(error);
+            }
+        }, 100);
+
+        return () => clearInterval(interval);
+    }, []);
+
     const drawLandmarks = (drawingUtils, landmarks) => {
-        drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_TESSELATION, {
-            color: '#C0C0C070',
-            lineWidth: 1,
-        });
         drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, { color: '#FF3030' });
-        drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYEBROW, { color: '#FF3030' });
         drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, { color: '#30FF30' });
-        drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_EYEBROW, { color: '#30FF30' });
-        drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_FACE_OVAL, { color: '#E0E0E0' });
-        drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LIPS, { color: '#E0E0E0' });
         drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS, { color: '#FF3030' });
         drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS, { color: '#30FF30' });
     }
@@ -121,7 +169,13 @@ function Camera() {
                 timestampMS
             )
 
-            sendFaceLandmarks(resultResponse, timestampMS)
+            const currentTime = performance.now();
+
+            if (currentTime - lastFaceLandmarkerResultRequestRef.current >= 100) {
+                lastFaceLandmarkerResultRequestRef.current = currentTime
+            
+                sendFaceLandmarks(resultResponse, timestampMS)
+            }
 
             if (resultResponse.faceLandmarks.length > 0) {
                 resultResponse.faceLandmarks.forEach((landmark) => {
@@ -224,57 +278,63 @@ function Camera() {
 
     return (
         <div
-            className="bg-[#FFFFFF] w-[80%] h-auto flex flex-col justify-center items-center rounded-md p-4 gap-4"
+            className="bg-white flex flex-col h-auto gap-4 p-4 rounded-md w-[90%]"
         >
             <p
-                className="w-full font-bold text-lg text-start"
-            >Camera</p>
+                className="font-bold text-lg"
+            >
+                Camera
+            </p>
             <div
-                className='w-full flex flex-row gap-4'
+                className='w-full flex flex-col md:flex-row gap-4'
             >
                 <div
-                    className='w-[60%] flex flex-col gap-4'
+                    className='w-full md:w-[50%] flex flex-col gap-4'
                 >
                     <div className="relative w-full">
                         <video
-                            className='w-full aspect-video rounded-md bg-black'
-                            ref={videoRef}
                             autoPlay
+                            className='aspect-video bg-black rounded-md w-full'
                             muted
                             playsInline
+                            ref={videoRef}
                         />
-
                         <canvas
+                            className='absolute h-full left-0 pointer-events-none top-0 w-full'
                             ref={canvasRef}
-                            className='absolute top-0 left-0 w-full h-full pointer-events-none'
                         />
                     </div>
 
                     {!isCameraEnabled ? (
                         <button
-                            className='w-full bg-[#FCA311] p-2 rounded-md text-white font-bold'
+                            className='bg-[#FCA311] font-bold p-2 rounded-md text-white w-full'
                             onClick={enableCamera}>
                             Enable Camera
                         </button>
                     ) : (
                         <button
-                            className='w-full bg-[#FCA311] p-2 rounded-md text-white font-bold'
+                            className='bg-[#FCA311] font-bold p-2 rounded-md text-white w-full'
                             onClick={disableCamera}>
                             Disable Camera
                         </button>
                     )}
                 </div>
                 <div
-                    className='w-[40%] flex flex-col justify-center items-center gap-4'
+                    className='w-full md:w-[50%] flex flex-col gap-4'
                 >
                     <div
                         className='w-full h-[50%] flex flex-col gap-4'
                     >
                         <h4
                             className='text-[#6D6D6D]'
-                        >Encoded Morse:</h4>
+                        >
+                            Morse Code:
+                        </h4>
                         <TextareaAutosize
-                            style={{ flex: 1, width: '100%', backgroundColor: '#E5E5E5', borderRadius: '8px' }}
+                            className='aspect-32/9 md:aspect-auto'
+                            readOnly
+                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, width: '100%' }}
+                            value={morseCode}
                         />
                     </div>
                     <div
@@ -282,9 +342,14 @@ function Camera() {
                     >
                         <h4
                             className='text-[#6D6D6D]'
-                        >Decoded English:</h4>
+                        >
+                            Decoded Text:
+                        </h4>
                         <TextareaAutosize
-                            style={{ flex: 1, width: '100%', backgroundColor: '#E5E5E5', borderRadius: '8px' }}
+                            className='aspect-32/9 md:aspect-auto'
+                            readOnly
+                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, width: '100%' }}
+                            value={decodedText}
                         />
                     </div>
                 </div>

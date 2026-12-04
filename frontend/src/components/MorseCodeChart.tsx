@@ -1,212 +1,248 @@
-import Table from '@mui/material/Table';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
-import TableContainer from '@mui/material/TableContainer';
-import TableHead from '@mui/material/TableHead';
-import TableRow from '@mui/material/TableRow';
-import Paper from '@mui/material/Paper';
+import {
+    Paper,
+    Table,
+    TableBody,
+    TableCell,
+    TableContainer,
+    TableHead,
+    TableRow
+} from '@mui/material';
 
 function createData(
-    letter1: string,
-    morse1: string,
-    letter2: string,
-    morse2: string
+    character1: string,
+    morseCode1: string,
+    character2: string,
+    morseCode2: string
 ) {
-    return { letter1, morse1, letter2, morse2 }
+    return { character1, morseCode1, character2, morseCode2 };
 }
 
 const rows1 = [
-    createData("A", ".-", "N", "-."),
-    createData("B", "-...", "O", "---"),
-    createData("C", "-.-.", "P", ".--."),
-    createData("D", "-..", "Q", "--.-"),
-    createData("E", ".", "R", ".-."),
-    createData("F", "..-.", "S", "..."),
-    createData("G", "--.", "T", "-"),
-    createData("H", "....", "U", "..-"),
-    createData("I", "..", "V", "...-"),
-    createData("J", ".---", "W", ".--"),
-    createData("K", "-.-", "X", "-..-"),
-    createData("L", ".-..", "Y", "-.--"),
-    createData("M", "--", "Z", "--.."),
-    createData("1", ".----", "6", "-...."),
-    createData("2", "..---", "7", "--..."),
-    createData("3", "...--", "8", "---.."),
-    createData("4", "....-", "9", "----."),
-    createData("5", ".....", "0", "-----")
+    createData('A', '.-', 'N', '-.'),
+    createData('B', '-...', 'O', '---'),
+    createData('C', '-.-', 'P', '---'),
+    createData('D', '-..', 'Q', '--.-'),
+    createData('E', '.', 'R', '.-.'),
+    createData('F', '..-.', 'S', '...'),
+    createData('G', '--.', 'T', '-'),
+    createData('H', '....', 'U', '..-'),
+    createData('I', '..', 'V', '...-'),
+    createData('J', '.---', 'W', '.--'),
+    createData('K', '-.-', 'X', '-..-'),
+    createData('L', '.-..', 'Y', '-.--'),
+    createData('M', '--', 'Z', '--..')
 ];
 
 const rows2 = [
-    createData("1", ".----", "6", "-...."),
-    createData("2", "..---", "7", "--..."),
-    createData("3", "...--", "8", "---.."),
-    createData("4", "....-", "9", "----."),
-    createData("5", ".....", "0", "-----")
-]
+    createData('0', '-----', '5', '.....'),
+    createData('1', '.----', '6', '-....'),
+    createData('2', '..---', '7', '--...'),
+    createData('3', '...--', '8', '---..'),
+    createData('4', '....-', '9', '----.'),
+];
 
 function MorseCodeChart() {
     return (
         <div
-            className='bg-white flex flex-col w-[80%] rounded-md gap-4 p-4'
+            className='bg-white flex flex-col gap-4 p-4 rounded-md w-[90%]'
         >
-        <p
-            className="font-bold text-lg text-start"
-        >Morse Code Chart</p>
-        <TableContainer
-            component={Paper} 
-            sx={{width: "100%"}}
-        >
-            <Table>
-                <TableHead
-                    sx={{
-                        bgcolor: '#14213D',
-                    }}
-                >
-                    <TableRow
+            <p
+                className='font-bold text-lg'
+            >
+                Morse Code Chart
+            </p>
+            <p
+                className='text-[#6D6D6D]'
+            >
+                Letters (A-Z)
+            </p>
+            <TableContainer
+                component={Paper}
+                sx={{ width: '100%' }}
+            >
+                <Table>
+                    <TableHead
                         sx={{
+                            bgcolor: '#14213D',
                         }}
                     >
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold',
-                            }}
-                        >Letter</TableCell>
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold'
-                            }}
-                        >Morse</TableCell>
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold'
-                            }}
-                        >Letter</TableCell>
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold'
-                            }}
-                        >Morse</TableCell>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {rows1.map((row) => (
-                        <TableRow
-                        >
-                            <TableCell component="th" scope="row"
-                                sx={{
-                                    fontWeight: 'bold',
-                                    textAlign: 'center'
-                                }}
-                            >
-                                {row.letter1}
-                            </TableCell>    
+                        <TableRow>
                             <TableCell
                                 sx={{
+                                    color: 'white',
+                                    fontWeight: 'bold',
                                     textAlign: 'center',
-                                    color: '#6D6D6D'
-                                }}
-                            >{row.morse1}</TableCell>
-                            <TableCell
-                                sx={{
-                                    fontWeight: 'bold',
-                                    textAlign: 'center'
-                                }}
-                            >{row.letter2}</TableCell>
-                            <TableCell
-                                sx={{
-                                    textAlign: 'center'
-                                }}
-                            >{row.morse2}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </TableContainer>
-        <TableContainer
-            component={Paper} 
-            sx={{width: "100%"}}
-        >
-            <Table>
-                <TableHead
-                    sx={{
-                        bgcolor: '#14213D',
-                    }}
-                >
-                    <TableRow
-                        sx={{
-                        }}
-                    >
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold',
-                            }}
-                        >Number</TableCell>
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold'
-                            }}
-                        >Morse</TableCell>
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold'
-                            }}
-                        >Number</TableCell>
-                        <TableCell
-                            sx={{
-                                textAlign: 'center',
-                                color: 'white',
-                                fontWeight: 'bold'
-                            }}
-                        >Morse</TableCell>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {rows2.map((row) => (
-                        <TableRow
-                        >
-                            <TableCell component="th" scope="row"
-                                sx={{
-                                    fontWeight: 'bold',
-                                    textAlign: 'center'
                                 }}
                             >
-                                {row.letter1}
-                            </TableCell>    
+                                Letter
+                            </TableCell>
                             <TableCell
                                 sx={{
-                                    textAlign: 'center'
-                                }}
-                            >{row.morse1}</TableCell>
-                            <TableCell
-                                sx={{
+                                    color: 'white',
                                     fontWeight: 'bold',
-                                    textAlign: 'center'
+                                    textAlign: 'center',
                                 }}
-                            >{row.letter2}</TableCell>
+                            >
+                                Morse Code
+                            </TableCell>
                             <TableCell
                                 sx={{
-                                    textAlign: 'center'
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    textAlign: 'center',
                                 }}
-                            >{row.morse2}</TableCell>
+                            >
+                                Letter
+                            </TableCell>
+                            <TableCell
+                                sx={{
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                Morse Code
+                            </TableCell>
                         </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
-        </TableContainer>
+                    </TableHead>
+                    <TableBody>
+                        {rows1.map((row) => (
+                            <TableRow>
+                                <TableCell
+                                    component="th"
+                                    scope="row"
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.character1}
+                                </TableCell>
+                                <TableCell
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.morseCode1}
+                                </TableCell>
+                                <TableCell
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.character2}
+                                </TableCell>
+                                <TableCell
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.morseCode2}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TableContainer>
+            <p
+                className='text-[#6D6D6D]'
+            >
+                Numbers (0-9)
+            </p>
+            <TableContainer
+                component={Paper}
+                sx={{ width: '100%' }}
+            >
+                <Table>
+                    <TableHead
+                        sx={{
+                            bgcolor: '#14213D',
+                        }}
+                    >
+                        <TableRow>
+                            <TableCell
+                                sx={{
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                Number
+                            </TableCell>
+                            <TableCell
+                                sx={{
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                Morse Code
+                            </TableCell>
+                            <TableCell
+                                sx={{
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                Number
+                            </TableCell>
+                            <TableCell
+                                sx={{
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    textAlign: 'center',
+                                }}
+                            >
+                                Morse Code
+                            </TableCell>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {rows2.map((row) => (
+                            <TableRow>
+                                <TableCell
+                                    component="th"
+                                    scope="row"
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.character1}
+                                </TableCell>
+                                <TableCell
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.morseCode1}
+                                </TableCell>
+                                <TableCell
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.character2}
+                                </TableCell>
+                                <TableCell
+                                    sx={{
+                                        fontWeight: 'bold',
+                                        textAlign: 'center'
+                                    }}
+                                >
+                                    {row.morseCode2}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </TableContainer>
         </div>
     )
 }
