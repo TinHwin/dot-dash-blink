@@ -32,8 +32,10 @@ function Camera() {
 
     const [faceResults, setFaceResults] = useState(null);
 
+    const [morseBuffer, setMorseBuffer] = useState('');
+    const [possibleCharacters, setPossibleCharacters] = useState('');
     const [morseCode, setMorseCode] = useState('');
-    const [decodedText, setDecodedText] = useState('');
+    const [plainText, setPlainText] = useState('');
 
     const sendFaceLandmarks = async (faceLandmarksResult, timestampMS) => {
         try {
@@ -113,8 +115,10 @@ function Camera() {
 
                 const data = await response.json()
 
+                setMorseBuffer(data.morseBuffer);
+                setPossibleCharacters(data.possibleCharacters);
                 setMorseCode(data.morseCode);
-                setDecodedText(data.decodedText);
+                setPlainText(data.plainText);
             } catch (error) {
                 console.error(error);
             }
@@ -173,7 +177,7 @@ function Camera() {
 
             if (currentTime - lastFaceLandmarkerResultRequestRef.current >= 100) {
                 lastFaceLandmarkerResultRequestRef.current = currentTime
-            
+
                 sendFaceLandmarks(resultResponse, timestampMS)
             }
 
@@ -280,11 +284,37 @@ function Camera() {
         <div
             className="bg-white flex flex-col h-auto gap-4 p-4 rounded-md w-[90%]"
         >
-            <p
-                className="font-bold text-lg"
+            <div
+                className='flex flex-row justify-between'
             >
-                Camera
-            </p>
+                <p
+                    className="font-bold text-lg"
+                >
+                    Camera
+                </p>
+                <p
+                    className=''
+                >
+                    <span
+                        className={isCameraEnabled ? 'animate-none text-[#00FF00]' : 'animate-pulse text-[#FF0000]'}
+                    >{"\u2022"}</span> {isCameraEnabled ? ("Active"
+                    ) : ("Inactive")}
+                </p>
+            </div>
+            <div
+                className='w-full flex flex-row justify-between gap-4'
+            >
+                <p
+                    className='w-[50%]'
+                >
+                    Morse Buffer: {morseBuffer}
+                </p>
+                <p
+                    className='w-[50%]'
+                >
+                    Possible characters: {possibleCharacters}
+                </p>
+            </div>
             <div
                 className='w-full flex flex-col md:flex-row gap-4'
             >
@@ -325,31 +355,31 @@ function Camera() {
                     <div
                         className='w-full h-[50%] flex flex-col gap-4'
                     >
-                        <h4
+                        <p
                             className='text-[#6D6D6D]'
                         >
                             Morse Code:
-                        </h4>
+                        </p>
                         <TextareaAutosize
                             className='aspect-32/9 md:aspect-auto'
                             readOnly
-                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, width: '100%' }}
+                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, padding: '4px', width: '100%' }}
                             value={morseCode}
                         />
                     </div>
                     <div
                         className='w-full h-[50%] flex flex-col gap-4'
                     >
-                        <h4
+                        <p
                             className='text-[#6D6D6D]'
                         >
-                            Decoded Text:
-                        </h4>
+                            Plain Text:
+                        </p>
                         <TextareaAutosize
                             className='aspect-32/9 md:aspect-auto'
                             readOnly
-                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, width: '100%' }}
-                            value={decodedText}
+                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, padding: '4px', width: '100%' }}
+                            value={plainText}
                         />
                     </div>
                 </div>

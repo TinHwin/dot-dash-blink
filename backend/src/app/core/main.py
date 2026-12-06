@@ -36,7 +36,7 @@ def main(app: FastAPI):
 
             if morse is not None:
                 morse_decoder.update_morse_buffer(morse)
-                #print(morse_decoder.get_morse_buffer())
+                morse_decoder.update_possible_characters()
     finally:
         print()
 
