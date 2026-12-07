@@ -53,6 +53,7 @@ REVERSE_MORSE_CODE_CHART = {
 
 class MorseDecoder:
     def __init__(self):
+        self._morse = ""
         self._morse_buffer = ""
         self.possible_characters = ""
         self._morse_code = ""
@@ -60,6 +61,15 @@ class MorseDecoder:
 
     def _morse_to_letter(self, morse_buffer):
         return REVERSE_MORSE_CODE_CHART.get(morse_buffer)
+
+    def get_morse(self):
+        return self._morse
+
+    def set_morse(self, morse):
+        self._morse = morse
+
+    def reset_morse_buffer(self):
+        self._morse_buffer = ""
 
     def get_morse_buffer(self):
         return self._morse_buffer
@@ -73,11 +83,14 @@ class MorseDecoder:
 
                 return None
 
-            self._morse_code += decoded_letter
+            self._morse_code += self._morse_buffer
+            self._morse_code += " "
+            self._plain_text += decoded_letter
 
             self._morse_buffer = ""
         elif morse == WORD_GAP:
-            self._morse_code += " "
+            self._morse_code += " / "
+            self._plain_text += " "
         else:
             self._morse_buffer += morse
 
@@ -92,9 +105,9 @@ class MorseDecoder:
 
         for character, morse_code in MORSE_CODE_CHART.items():
             if morse_code.startswith(self._morse_buffer):
-                self._possible_characters.append(character)
-                self._possible_characters.append(' (')
-                self._possible_characters.append(morse_code)
-                self._possible_characters.append(') ')
+                self._possible_characters.append({
+                    "character": character, 
+                    "morse_code": morse_code
+                    })
 
         return self._possible_characters

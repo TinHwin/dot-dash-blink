@@ -4,7 +4,7 @@ import {
     useState
 } from 'react';
 
-import { TextareaAutosize } from '@mui/material';
+import { TextField } from '@mui/material';
 
 import {
     DrawingUtils,
@@ -32,8 +32,9 @@ function Camera() {
 
     const [faceResults, setFaceResults] = useState(null);
 
+    const [morse, setMorse] = useState('');
     const [morseBuffer, setMorseBuffer] = useState('');
-    const [possibleCharacters, setPossibleCharacters] = useState('');
+    const [possibleCharacters, setPossibleCharacters] = useState([]);
     const [morseCode, setMorseCode] = useState('');
     const [plainText, setPlainText] = useState('');
 
@@ -115,10 +116,19 @@ function Camera() {
 
                 const data = await response.json()
 
+                setMorse(data.morse);
                 setMorseBuffer(data.morseBuffer);
                 setPossibleCharacters(data.possibleCharacters);
                 setMorseCode(data.morseCode);
                 setPlainText(data.plainText);
+
+                if (morse == '.') {
+                    playMorseSound(100)
+                } if (morse == '-') {
+                    playMorseSound(300)
+                } else {
+                    
+                }
             } catch (error) {
                 console.error(error);
             }
@@ -126,6 +136,29 @@ function Camera() {
 
         return () => clearInterval(interval);
     }, []);
+
+    const resetMorseBuffer = async () => {
+        try {
+            const response = await fetch(
+                'http://localhost:8000/morse/reset-morse-buffer',
+                {
+                    method: 'POST',
+                }
+            )
+
+            console.log("HTTP Status:", response.status);
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(JSON.stringify(data));
+            }
+
+            console.log("FastAPI response:", data)
+        } catch (error) {
+            console.error("Error sending is camera enabled:", error)
+        }
+    }
 
     const drawLandmarks = (drawingUtils, landmarks) => {
         drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, { color: '#FF3030' });
@@ -280,6 +313,28 @@ function Camera() {
         lastVideoTimeRef.current = -1;
     };
 
+    const playMorseSound = (soundDuration) => {
+        const audioContext = new AudioContext();
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 500;
+
+        gain.gain.value = 0.2;
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start();
+
+        setTimeout(() => {
+            oscillator.stop();
+            audioContext.close()
+        }, soundDuration);
+    }
+
     return (
         <div
             className="bg-white flex flex-col h-auto gap-4 p-4 rounded-md w-[90%]"
@@ -299,20 +354,6 @@ function Camera() {
                         className={isCameraEnabled ? 'animate-none text-[#00FF00]' : 'animate-pulse text-[#FF0000]'}
                     >{"\u2022"}</span> {isCameraEnabled ? ("Active"
                     ) : ("Inactive")}
-                </p>
-            </div>
-            <div
-                className='w-full flex flex-row justify-between gap-4'
-            >
-                <p
-                    className='w-[50%]'
-                >
-                    Morse Buffer: {morseBuffer}
-                </p>
-                <p
-                    className='w-[50%]'
-                >
-                    Possible characters: {possibleCharacters}
                 </p>
             </div>
             <div
@@ -353,38 +394,116 @@ function Camera() {
                     className='w-full md:w-[50%] flex flex-col gap-4'
                 >
                     <div
-                        className='w-full h-[50%] flex flex-col gap-4'
+                        className='flex flex-row items-center justify-between gap-4 w-full'
                     >
-                        <p
-                            className='text-[#6D6D6D]'
-                        >
-                            Morse Code:
-                        </p>
-                        <TextareaAutosize
-                            className='aspect-32/9 md:aspect-auto'
-                            readOnly
-                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, padding: '4px', width: '100%' }}
-                            value={morseCode}
+                        <TextField
+                            className='flex-1 min-w-0'
+                            defaultValue={' '}
+                            label='Morse Buffer'
+                            slotProps={{
+                                input: {
+                                    readOnly: true
+                                }
+                            }}
+                            sx={{
+                                width: '80%'
+                            }}
+                            value={morseBuffer}
+                            variant='standard'
                         />
+                        <button
+                            className='bg-[#FCA311] font-bold h-fit p-2 rounded-md shrink-0 text-white w-[20%]'
+                            onClick={resetMorseBuffer}
+                        >
+                            Clear
+                        </button>
                     </div>
                     <div
-                        className='w-full h-[50%] flex flex-col gap-4'
+                        className='flex flex-col gap-4 w-full h-full'
                     >
                         <p
                             className='text-[#6D6D6D]'
                         >
-                            Plain Text:
+                            Possible Characters:
                         </p>
-                        <TextareaAutosize
-                            className='aspect-32/9 md:aspect-auto'
-                            readOnly
-                            style={{ backgroundColor: '#E5E5E5', borderRadius: '8px', flex: 1, padding: '4px', width: '100%' }}
-                            value={plainText}
-                        />
+                        {morseBuffer.length === 0 ? (
+                            <p></p>
+                        ) : (
+                            <div
+                                className='grid grid-cols-5 gap-4'
+                            >
+                                {possibleCharacters.map((item) => (
+                                    <div
+                                        className='p-2 rounded-md'
+                                        key={item.character}
+                                    >
+                                        <p
+                                            className='text-center font-bold text-black'
+                                        >
+                                            {item.character}
+                                        </p>
+                                        <p
+                                            className='text-center font-bold text-black'
+                                        >
+                                            {item.morse_code}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
-        </div>
+            <div
+                className='w-full flex flex-row justify-between items-center gap-4'
+            >
+                <div
+                    className='h-[50%] flex flex-col gap-4 w-[50%]'
+                >
+                    <TextField
+                        defaultValue=' '
+                        label='Input - Morse Code'
+                        multiline
+                        rows={5}
+                        value={morseCode}
+                        slotProps={{
+                            input: {
+                                readOnly: true
+                            }
+                        }}
+                        sx={{
+                            height: '100%',
+                            '& .MuiInputBase-root': {
+                                height: '100%'
+                            },
+                        }}
+                    />
+                </div>
+                <div
+                    className='h-[50%] flex flex-col gap-4 w-[50%]'
+                >
+                    <TextField
+                        // className='aspect-32/9 md:aspect-auto'
+                        defaultValue=' '
+                        label='Output - Plain Text'
+                        multiline
+                        rows={5}
+                        value={plainText}
+                        slotProps={{
+                            input: {
+                                readOnly: true
+                            }
+                        }}
+                        sx={{
+                            height: '100%',
+                            '& .MuiInputBase-root': {
+                                height: '100%'
+                            },
+                        }}
+                    />
+                </div>
+            </div>
+        </div >
     );
 };
 
