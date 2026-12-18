@@ -69,7 +69,7 @@ function Camera() {
     const sendIsCameraEnabled = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/camera/is-camera-enabled",
+                `${VITE_API_URL}/camera/is-camera-enabled`,
                 {
                     method: "POST",
                     headers: {
