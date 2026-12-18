@@ -72,7 +72,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173",
-                   "https://dot-dash-blink.onrender.com"],
+                   "https://dot-dash-blink-frontend.onrender.com"],
     allow_methods=["*"],
     allow_headers=["*"]
 )
