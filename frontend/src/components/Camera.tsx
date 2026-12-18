@@ -27,6 +27,8 @@ import {
     TextField
 } from '@mui/material';
 
+const VITE_API_URL = import.meta.env.VITE_API_URL;
+
 function Camera() {
     // Display video
     const videoRef = useRef(null);
@@ -179,7 +181,7 @@ function Camera() {
     const sendPauseWorker = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/worker/pause-worker",
+                `${VITE_API_URL}/worker/pause-worker`,
                 {
                     method: "POST"
                 }
@@ -202,7 +204,7 @@ function Camera() {
     const sendResumeWorker = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/worker/resume-worker",
+                `${VITE_API_URL}/worker/resume-worker`,
                 {
                     method: "POST"
                 }
@@ -225,7 +227,7 @@ function Camera() {
     const sendStopWorker = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/worker/stop-worker",
+                `${VITE_API_URL}/worker/stop-worker`,
                 {
                     method: "POST"
                 }
@@ -373,7 +375,7 @@ function Camera() {
     const sendFaceLandmarkerResult = async (faceLandmarkerResult, timestampMS) => {
         try {
             const response = await fetch(
-                "http://localhost:8000/face/face-landmarker-result",
+                `${VITE_API_URL}/face/face-landmarker-result`,
                 {
                     method: "POST",
                     headers: {
@@ -404,7 +406,7 @@ function Camera() {
     const resetMorseBuffer = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/morse/reset-morse-buffer",
+                `${VITE_API_URL}/morse/reset-morse-buffer`,
                 {
                     method: "POST"
                 }
@@ -427,7 +429,7 @@ function Camera() {
     const resetMorseCodeAndPlainText = async () => {
         try {
             const response = await fetch(
-                "http://localhost:8000/morse/reset-morse-code-and-plain-text",
+                `${VITE_API_URL}/morse/reset-morse-code-and-plain-text`,
                 {
                     method: "POST"
                 }
@@ -462,7 +464,7 @@ function Camera() {
         const interval = setInterval(async () => {
             try {
                 const response = await fetch(
-                    "http://localhost:8000/morse/morse-result"
+                    `${VITE_API_URL}/morse/morse-result`
                 );
 
                 const data = await response.json()

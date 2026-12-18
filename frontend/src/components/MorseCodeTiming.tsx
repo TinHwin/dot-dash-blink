@@ -7,6 +7,8 @@ import {
     Slider
 } from '@mui/material';
 
+const VITE_API_URL = import.meta.env.VITE_API_URL;
+
 function MorseCodeTiming() {
     const [timeUnitMS, setTimeUnitMS] = useState(500)
 
@@ -14,7 +16,7 @@ function MorseCodeTiming() {
         const sendTimeUnit = async () => {
             try {
                 const response = await fetch(
-                    'http://localhost:8000/morse/time-unit-ms',
+                    `${VITE_API_URL}/morse/time-unit-ms`,
                     {
                         method: "POST",
                         headers: {
