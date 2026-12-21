@@ -1,14 +1,24 @@
-from fastapi import APIRouter, Request
-
-from src.app.schemas.face_schema import FaceLandmarkerResult
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 router = APIRouter()
 
-@router.post('/face-landmarker-result')
-async def create_face_landmarker_result(face_landmarker_result: FaceLandmarkerResult, request: Request):
-    request.app.state.camera.update_timestamp_ms(int(face_landmarker_result.timestamp_ms))
+@router.websocket("/eye-state")
+async def eye_state_websocket(websocket: WebSocket):
+    await websocket.accept()
 
-    if face_landmarker_result.face_landmarks is not None and face_landmarker_result.face_landmarks[0] is not None:
-        request.app.state.eyes_detector.set_face_landmarks(face_landmarker_result.face_landmarks[0])
+    try:
+        while True:
+            data = await websocket.receive_json()
 
-    return {"message": "Face Landmarker Result Received"}
+            websocket.app.state.blinks_analyzer.set_eye_state(data["eye_state"])
+            websocket.app.state.blinks_analyzer.set_eye_state_duration_ms(data["eye_state_duration_ms"])
+
+            await websocket.send_json({
+                "currentMorse": websocket.app.state.morse_decoder.get_current_morse(),
+                "morseBuffer": websocket.app.state.morse_decoder.get_morse_buffer(),
+                "possibleCharacters": websocket.app.state.morse_decoder.get_possible_characters(),
+                "morseCode": websocket.app.state.morse_decoder.get_morse_code(),
+                "plainText": websocket.app.state.morse_decoder.get_plain_text()
+            })
+    except WebSocketDisconnect:
+        print("Websocket disconnected")

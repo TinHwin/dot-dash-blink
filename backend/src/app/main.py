@@ -32,17 +32,11 @@ def main(app: FastAPI, run_event, stop_event):
 
                 continue
 
-            face_landmarks = eyes_detector.get_face_landmarks()
-            timestamp_ms = camera.get_timestamp_ms()
+            current_morse = blinks_analyzer.analyze_blink()
 
-            morse = blinks_analyzer.analyze_blink(
-                face_landmarks,
-                timestamp_ms
-            )
-
-            if morse is not None:
-                morse_decoder.set_morse(morse)
-                morse_decoder.update_morse_buffer(morse)
+            if current_morse is not None:
+                morse_decoder.set_current_morse(current_morse)
+                morse_decoder.update_morse_buffer(current_morse)
                 morse_decoder.update_possible_characters()
     finally:
         print()

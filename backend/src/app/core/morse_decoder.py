@@ -54,7 +54,7 @@ REVERSE_MORSE_CODE_CHART = {
 class MorseDecoder:
     def __init__(self):
         self._is_previous_morse_a_word_gap = False
-        self._morse = ""
+        self._current_morse = ""
         self._morse_buffer = ""
         self._possible_characters = ""
         self._morse_code = ""
@@ -63,11 +63,11 @@ class MorseDecoder:
     def _morse_to_letter(self):
         return REVERSE_MORSE_CODE_CHART.get(self._morse_buffer)
 
-    def get_morse(self):
-        return self._morse
+    def get_current_morse(self):
+        return self._current_morse
 
-    def set_morse(self, morse):
-        self._morse = morse
+    def set_current_morse(self, current_morse):
+        self._current_morse = current_morse
 
     def reset_morse_buffer(self):
         self._morse_buffer = ""
@@ -75,8 +75,8 @@ class MorseDecoder:
     def get_morse_buffer(self):
         return self._morse_buffer
 
-    def update_morse_buffer(self, morse):
-        if morse == LETTER_GAP:
+    def update_morse_buffer(self, current_morse):
+        if current_morse == LETTER_GAP:
             decoded_character = self._morse_to_letter()
 
             if decoded_character is None:
@@ -88,7 +88,7 @@ class MorseDecoder:
             self._morse_code += self._morse_buffer + " "
             self._plain_text += decoded_character
             self._morse_buffer = ""
-        elif morse == WORD_GAP:
+        elif current_morse == WORD_GAP:
             decoded_character = self._morse_to_letter()
 
             if decoded_character is None:
@@ -111,7 +111,10 @@ class MorseDecoder:
                     return
         else:
             self._is_previous_morse_a_word_gap = False
-            self._morse_buffer += morse
+            self._morse_buffer += current_morse
+
+    def get_possible_characters(self):
+        return self._possible_characters
 
     def update_possible_characters(self):
         self._possible_characters = []
@@ -122,8 +125,6 @@ class MorseDecoder:
                     "character": character,
                     "morseCode": morse_code
                 })
-
-        return self._possible_characters
 
     def reset_morse_code_and_plain_text(self):
         self._morse_code = ""

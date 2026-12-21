@@ -23,13 +23,14 @@ import {
 
 import {
     Button,
-    duration,
     TextField
 } from '@mui/material';
 
 const VITE_API_URL = import.meta.env.VITE_API_URL;
 
 function Camera() {
+    const [clientId, setClientId] = useState(Math.floor(new Date().getTime() / 1000));
+
     // Display video
     const videoRef = useRef(null);
     // Display face landmarks
@@ -66,6 +67,11 @@ function Camera() {
     const [morseCode, setMorseCode] = useState('');
     const [plainText, setPlainText] = useState('');
 
+    const eyeStateRef = useRef("eye_opened");
+    const eyeStateTimestampRef = useRef(0);
+
+    const websocketRef = useRef(null);
+
     const sendIsCameraEnabled = async () => {
         try {
             const response = await fetch(
@@ -94,6 +100,118 @@ function Camera() {
             console.error("Error Sending Is Camera Enabled:", error);
         }
     }
+
+    interface Point {
+        x: number;
+        y: number
+    }
+
+    // Face Landmarks Reference: https://storage.googleapis.com/mediapipe-assets/documentation/mediapipe_face_landmark_fullsize.png
+    const LEFT_EYE_LANDMARKS = [362, 385, 387, 263, 373, 380];
+    const RIGHT_EYE_LANDMARKS = [33, 160, 158, 133, 153, 144];
+
+    const calculateEuclideanDistance = (p1: Point, p2: Point) => {
+        return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    };
+
+    const calculateEyeAspectRatio = (eyeLandmarks: Point[]) => {
+        const [p1, p2, p3, p4, p5, p6] = eyeLandmarks;
+
+        // Vertical Distances
+        const verticalDistance1 = calculateEuclideanDistance(p2, p6);
+        const verticalDistance2 = calculateEuclideanDistance(p3, p5);
+
+        // Horizontal Distance
+        const horizontalDistance = 2 * calculateEuclideanDistance(p1, p4);
+
+        return (
+            (verticalDistance1 + verticalDistance2) / horizontalDistance
+        );
+    };
+
+    // EAR below threshold is considers blinking.
+    const EAR_THRESHOLD = 0.2
+
+    const isEyeBlinking = (faceLandmarks) => {
+        const leftEyeEAR = calculateEyeAspectRatio(
+            LEFT_EYE_LANDMARKS.map(index => faceLandmarks[index])
+        );
+        const rightEyeEAR = calculateEyeAspectRatio(
+            RIGHT_EYE_LANDMARKS.map(index => faceLandmarks[index])
+        );
+
+        const averageEAR = (leftEyeEAR + rightEyeEAR) / 2;
+
+        return averageEAR < EAR_THRESHOLD;
+    };
+
+    const detectEyeTransition = (faceLandmarks, timestampMS: number) => {
+        const isBlinking = isEyeBlinking(faceLandmarks);
+
+        // Eye transition from opened to closed
+        if (isBlinking && eyeStateRef.current === "eye_opened") {
+            eyeStateRef.current = "eye_closed";
+            
+            const eyeOpenedDurationMS = timestampMS - eyeStateTimestampRef.current;
+
+            eyeStateTimestampRef.current = timestampMS;
+
+            sendEyeState("eye_closed", eyeOpenedDurationMS);
+        } 
+        // Eye transition from closed to opened
+        else if (!isBlinking && eyeStateRef.current === "eye_closed") {
+            eyeStateRef.current = "eye_opened";
+
+            const eyeClosedDurationMS = timestampMS - eyeStateTimestampRef.current
+
+            eyeStateTimestampRef.current = timestampMS;
+
+            sendEyeState("eye_opened", eyeClosedDurationMS);
+        }
+    };
+
+    useEffect(() => {
+        const wsUrl = VITE_API_URL.replace(/^http/, "ws");
+        const ws = new WebSocket(`${wsUrl}/face/eye-state`);
+
+        ws.onopen = (event) => {
+            console.log("WebSocket connected")
+        }
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data)
+
+            console.log(data)
+
+            setCurrentMorse(data.currentMorse);
+            setMorseBuffer(data.morseBuffer);
+            setPossibleCharacters(data.possibleCharacters);
+            setMorseCode(data.morseCode);
+            setPlainText(data.plainText);
+        };
+
+        websocketRef.current = ws;
+
+        return () => {
+            ws.close();
+            
+            websocketRef.current = null;
+        }
+    }, []);
+
+    const sendEyeState = (eyeState, eyeStateDurationMS) => {
+        if (!websocketRef.current || websocketRef.current.readyState !== WebSocket.OPEN) {
+            console.warn("WebSocket is not connected");
+
+            return
+        }
+        
+        console.log(eyeState, eyeStateDurationMS)
+        websocketRef.current.send(JSON.stringify({
+            eye_state: eyeState,
+            eye_state_duration_ms: eyeStateDurationMS
+        }));
+    };
 
     const initializeFaceLandmarkerRef = async () => {
         const vision = await FilesetResolver.forVisionTasks(
@@ -421,6 +539,8 @@ function Camera() {
             }
 
             console.log("FastAPI response:", data);
+
+            setMorseBuffer(data.morseBuffer);
         } catch (error) {
             console.error("Error Sending Reset Morse Buffer:", error)
         }
@@ -431,11 +551,11 @@ function Camera() {
             const response = await fetch(
                 `${VITE_API_URL}/morse/reset-morse-code-and-plain-text`,
                 {
-                    method: "POST"
+                    method: 'POST'
                 }
             )
 
-            console.log("HTTP Status:", response.status);
+            console.log('HTTP Status:', response.status);
 
             const data = await response.json()
 
@@ -443,9 +563,12 @@ function Camera() {
                 throw new Error(JSON.stringify(data));
             }
 
-            console.log("FastAPI response:", data);
+            console.log('FastAPI response:', data);
+
+            setMorseCode(data.morseCode);
+            setPlainText(data.plainText);
         } catch (error) {
-            console.error("Error Sending Reset Morse Code And Plain Text:", error)
+            console.error('Error Sending Reset Morse Code And Plain Text:', error)
         }
     }
 
@@ -461,40 +584,12 @@ function Camera() {
     }, [isCameraEnabled])
 
     useEffect(() => {
-        const interval = setInterval(async () => {
-            try {
-                const response = await fetch(
-                    `${VITE_API_URL}/morse/morse-result`
-                );
-
-                const data = await response.json()
-
-                setCurrentMorse(data.currentMorse);
-                setMorseBuffer(data.morseBuffer);
-                setPossibleCharacters(data.possibleCharacters);
-                setMorseCode(data.morseCode);
-                setPlainText(data.plainText);
-
-                if (currentMorse == '.') {
-                    playMorseSound(100)
-                } if (currentMorse == '-') {
-                    playMorseSound(300)
-                } else {
-
-                }
-            } catch (error) {
-                console.error(error);
-            }
-        }, 100);
-
-        return () => clearInterval(interval);
-    }, [])
-
-    useEffect(() => {
         initializeAudioContext()
     }, [])
 
     const renderLoop = () => {
+        if (!videoRef.current) return;
+
         if (videoRef.current.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && videoRef.current.currentTime !== lastVideoTimeRef.current) {
             lastVideoTimeRef.current = videoRef.current.currentTime;
 
@@ -516,15 +611,17 @@ function Camera() {
             const faceLandmarkerResult = faceLandmarkerRef.current.detectForVideo(
                 videoRef.current,
                 timestampMS
-            )
+            );
 
-            if (timestampMS - lastFaceLandmarkerResultRef.current >= 100) {
-                lastFaceLandmarkerResultRef.current = timestampMS
+            //if (timestampMS - lastFaceLandmarkerResultRef.current >= 100) {
+              //  lastFaceLandmarkerResultRef.current = timestampMS
 
-                sendFaceLandmarkerResult(faceLandmarkerResult, timestampMS)
-            }
+                // sendFaceLandmarkerResult(faceLandmarkerResult, timestampMS)
+            //}
 
             if (faceLandmarkerResult.faceLandmarks.length > 0) {
+                detectEyeTransition(faceLandmarkerResult.faceLandmarks[0], timestampMS)
+
                 drawFaceLandmarks(drawingUtilsRef.current, faceLandmarkerResult.faceLandmarks[0])
 
                 setFaceLandmarkerResult(faceLandmarkerResult)
@@ -738,9 +835,10 @@ function Camera() {
                                 <div
                                     className='auto-rows-fr gap-4 grid grid-cols-5 md:grid-rows-4 h-full'
                                 >
-                                    {possibleCharacters.map((morse) => (
+                                    {(possibleCharacters ?? []).map((morse, index) => (
                                         <div
                                             className='bg-[#14213D] p-2 rounded-md'
+                                            key={index}
                                         >
                                             <p
                                                 className='font-bold text-white text-center'
@@ -761,36 +859,79 @@ function Camera() {
                 </div>
             </div>
             <div
-                className='flex flex-row gap-4 justify-between w-full'
+                className='flex flex-col md:flex-row gap-4 justify-between w-full'
             >
                 <div
-                    className='flex flex-col gap-4 h-[50%] w-[50%]'
+                    className='flex flex-col gap-4 w-full md:w-[50%]'
                 >
+                    <TextField
+                        defaultValue=" "
+                        label="Input - Morse Code"
+                        multiline
+                        rows={5}
+                        slotProps={{
+                            input: {
+                                readOnly: true
+                            }
+                        }}
+                        sx={{
+                            height: '100%',
+                            '& .MuiInputBase-root': {
+                                height: '100%'
+                            }
+                        }}
+                        value={morseCode}
+                    />
                     <div
-                        className='flex flex-col gap-4'
+                        className='flex flex-row gap-4 justify-between w-full'
                     >
-                        <TextField
-                            defaultValue=" "
-                            label="Input - Morse Code"
-                            multiline
-                            rows={5}
-                            slotProps={{
-                                input: {
-                                    readOnly: true
-                                }
-                            }}
-                            sx={{
-                                height: '100%',
-                                '& .MuiInputBase-root': {
-                                    height: '100%'
-                                }
-                            }}
-                            value={morseCode}
-                        />
+                        {!isSoundEnabled ? (
+                            <Button
+                                onClick={toggleAudio}
+                                startIcon={<Volume2Icon />}
+                                sx={{
+                                    backgroundColor: '#FCA311',
+                                    color: 'white',
+                                    width: '100%'
+                                }}
+                                variant='contained'
+                            >
+                                Enable Sound
+                            </Button>
+                        ) : (
+                            <div
+                                className='flex flex-row gap-4 justify-between w-full'
+                            >
+                                <Button
+                                    onClick={toggleAudio}
+                                    startIcon={<VolumeOffIcon />}
+                                    sx={{
+                                        backgroundColor: '#FCA311',
+                                        color: 'white',
+                                        width: '50%'
+                                    }}
+                                    variant='contained'
+                                >
+                                    Disable Sound
+                                </Button>
+                                <Button
+                                    onClick={playMorseSound}
+                                    startIcon={<PlayIcon />}
+                                    sx={{
+                                        backgroundColor: '#FCA311',
+                                        color: 'white',
+                                        width: '50%'
+                                    }}
+                                    variant='contained'
+                                >
+                                    Play Sound
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 </div>
                 <div
-                    className='flex flex-col gap-4 h-[50%] w-[50%]'
+                    className='flex flex-col gap-4 w-full md:w-[50%]'
                 >
                     <TextField
                         defaultValue=" "
@@ -810,61 +951,6 @@ function Camera() {
                         }}
                         value={plainText}
                     />
-                </div>
-            </div>
-            <div
-                className='flex flex-row gap-4 justify-between w-full'
-            >
-                <div
-                    className='flex flex-row gap-4 w-[50%]'
-                >
-                    {!isSoundEnabled ? (
-                        <Button
-                            onClick={toggleAudio}
-                            startIcon={<Volume2Icon />}
-                            sx={{
-                                backgroundColor: '#FCA311',
-                                color: 'white',
-                                width: '100%'
-                            }}
-                            variant='contained'
-                        >
-                            Enable Sound
-                        </Button>
-                    ) : (
-                        <div
-                            className='flex flex-row gap-4 justify-between w-full'
-                        >
-                            <Button
-                                onClick={toggleAudio}
-                                startIcon={<VolumeOffIcon />}
-                                sx={{
-                                    backgroundColor: '#FCA311',
-                                    color: 'white',
-                                    width: '50%'
-                                }}
-                                variant='contained'
-                            >
-                                Disable Sound
-                            </Button>
-                            <Button
-                                onClick={playMorseSound}
-                                startIcon={<PlayIcon />}
-                                sx={{
-                                    backgroundColor: '#FCA311',
-                                    color: 'white',
-                                    width: '50%'
-                                }}
-                                variant='contained'
-                            >
-                                Play Sound
-                            </Button>
-                        </div>
-                    )}
-                </div>
-                <div
-                    className='w-[50%]'
-                >
                     <Button
                         onClick={resetMorseCodeAndPlainText}
                         startIcon={<EraserIcon />}

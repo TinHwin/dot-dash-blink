@@ -9,83 +9,64 @@ class BlinksAnalyzer:
         self._letter_gap_ms = self._time_unit_ms * 3
         self._word_gap_ms = self._time_unit_ms * 7
 
-        self._eyes_opened_start_time = None
-        self._eyes_closed_start_time = None
+        self._eye_state = None
+        self._eye_state_duration_ms = 0
 
     def get_time_unit_ms(self):
         return self._time_unit_ms
 
-    def update_time_unit_ms(self, time_unit_ms):
+    def set_time_unit_ms(self, time_unit_ms):
         if time_unit_ms:
             self._time_unit_ms = time_unit_ms
 
-    def get_eye_aspect_ratio(self, landmarks, side):
-        if side == "left":
-            upper = landmarks[159]
-            lower = landmarks[145]
-            outer = landmarks[33]
-            inner = landmarks[133]
+    def get_eye_state(self, eye_state):
+        return self._eye_state
 
-            vertical = abs(upper.y - lower.y)
-            horizontal = abs(outer.x - inner.x)
+    def set_eye_state(self, eye_state):
+        if eye_state == "eye_opened" or eye_state == "eye_closed":
+            self._eye_state = eye_state
 
-            return vertical / horizontal
-        elif side == "right":
-            upper = landmarks[386]
-            lower = landmarks[374]
-            outer = landmarks[263]
-            inner = landmarks[362]
+    def get_eye_state_duration_ms(self):
+        return self._eye_state_duration_ms
 
-            vertical = abs(upper.y - lower.y)
-            horizontal = abs(outer.x - inner.x)
+    def set_eye_state_duration_ms(self, eye_state_duration_ms):
+        if eye_state_duration_ms:
+            self._eye_state_duration_ms = eye_state_duration_ms
 
-            return vertical / horizontal
-
-    def is_blinking(self, landmarks):
-        if not landmarks:
-            return False
-
-        left_eye_aspect_ratio = self.get_eye_aspect_ratio(landmarks, "left")
-        right_eye_aspect_ratio = self.get_eye_aspect_ratio(landmarks, "right")
-
-        if left_eye_aspect_ratio < 0.2 and right_eye_aspect_ratio < 0.2:
-            return True
-        else:
-            return False
-
-    def analyze_blink(self, landmarks, timestamp_ms):
-        is_blinking = self.is_blinking(landmarks)
-
+    def analyze_blink(self):
         # Eyes are opened
-        if is_blinking == False:
-            if self._eyes_opened_start_time is None:
-                self._eyes_opened_start_time = timestamp_ms
+        if self._eye_state == "eye_opened":
+            if self._eye_state_duration_ms:
+                if self._eye_state_duration_ms >= self._dash_ms:
+                    self._eye_state = None
+                    self._eye_state_duration_ms = 0
+                    
+                    return "-"
+                elif self._eye_state_duration_ms >= self._dot_ms:
+                    self._eye_state = None
+                    self._eye_state_duration_ms = 0
+                    
+                    return "."
+                else:
+                    self._eye_state = None
+                    self._eye_state_duration_ms = 0
 
-                if self._eyes_closed_start_time is not None:
-
-                    eyes_closed_duration = timestamp_ms - self._eyes_closed_start_time
-                
-                    self._eyes_closed_start_time = None
-                
-                    if eyes_closed_duration >= self._dash_ms:
-                        return "-"
-                    elif eyes_closed_duration >= self._dot_ms:
-                        return "."
-                    else:
-                        return None
+                    return None
         # Eyes are closed
-        else:
-            if self._eyes_closed_start_time is None:
-                self._eyes_closed_start_time = timestamp_ms
-            
-                if self._eyes_opened_start_time is not None:
-                    eyes_opened_duration = timestamp_ms - self._eyes_opened_start_time
+        elif self._eye_state == "eye_closed":
+            if self._eye_state_duration_ms:
+                if self._eye_state_duration_ms >= self._word_gap_ms:
+                    self._eye_state = None
+                    self._eye_state_duration_ms = 0
                 
-                    self._eyes_opened_start_time = None
-                
-                    if eyes_opened_duration >= self._word_gap_ms:
-                        return "/"
-                    elif eyes_opened_duration >= self._letter_gap_ms:
-                        return " "
-                    else:
-                        return None
+                    return "/"
+                elif self._eye_state_duration_ms >= self._letter_gap_ms:
+                    self._eye_state = None
+                    self._eye_state_duration_ms = 0
+                    
+                    return " "
+                else:
+                    self._eye_state = None
+                    self._eye_state_duration_ms = 0
+
+                    return None
