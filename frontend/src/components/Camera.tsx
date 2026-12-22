@@ -175,31 +175,57 @@ function Camera() {
 
     useEffect(() => {
         const wsUrl = VITE_API_URL.replace(/^http/, "ws");
-        const ws = new WebSocket(`${wsUrl}/face/eye-state`);
 
-        ws.onopen = (event) => {
-            console.log("WebSocket connected")
-        }
+        let ws;
+        let reconnectTimer;
+        let isUnmounted = false;
 
-        ws.onmessage = (event) => {
-            const data = JSON.parse(event.data)
+        const connectWebSocket = () => {
+            if (isUnmounted) return;
 
-            console.log(data)
+            ws = new WebSocket(`${wsUrl}/face/eye-state`);
 
-            setCurrentMorse(data.currentMorse);
-            setMorseBuffer(data.morseBuffer);
-            setPossibleCharacters(data.possibleCharacters);
-            setMorseCode(data.morseCode);
-            setPlainText(data.plainText);
+            websocketRef.current = ws;
+
+            ws.onopen = (event) => {
+                console.log("WebSocket connected")
+            }
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data)
+
+                console.log(data)
+
+                setCurrentMorse(data.currentMorse);
+                setMorseBuffer(data.morseBuffer);
+                setPossibleCharacters(data.possibleCharacters);
+                setMorseCode(data.morseCode);
+                setPlainText(data.plainText);
+            };
+
+            ws.onclose = (event) => {
+                console.log("WebSocket disconnected. Retrying...");
+
+                if (isUnmounted) return;
+
+                reconnectTimer = setTimeout(() => {
+                    connectWebSocket();
+                }, 3000)
+            }
         };
 
-        websocketRef.current = ws;
+        connectWebSocket();
 
         return () => {
-            ws.close();
+            isUnmounted = true;
 
-            websocketRef.current = null;
-        }
+            clearTimeout(reconnectTimer);
+
+            if (websocketRef.current) {
+                websocketRef.current.close();
+                websocketRef.current = null;
+            }
+        };
     }, []);
 
     const sendEyeState = (eyeState, eyeStateDurationMS) => {
