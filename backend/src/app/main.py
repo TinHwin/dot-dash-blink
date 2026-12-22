@@ -31,13 +31,6 @@ def main(app: FastAPI, run_event, stop_event):
                 time.sleep(0.1)
 
                 continue
-
-            current_morse = blinks_analyzer.analyze_blink()
-
-            if current_morse is not None:
-                morse_decoder.set_current_morse(current_morse)
-                morse_decoder.update_morse_buffer(current_morse)
-                morse_decoder.update_possible_characters()
     finally:
         print()
 

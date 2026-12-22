@@ -19,7 +19,7 @@ class BlinksAnalyzer:
         if time_unit_ms:
             self._time_unit_ms = time_unit_ms
 
-    def get_eye_state(self, eye_state):
+    def get_eye_state(self):
         return self._eye_state
 
     def set_eye_state(self, eye_state):
@@ -34,9 +34,11 @@ class BlinksAnalyzer:
             self._eye_state_duration_ms = eye_state_duration_ms
 
     def analyze_blink(self):
-        # Eyes are opened
-        if self._eye_state == "eye_opened":
+        # Eyes are closed
+        if self._eye_state == "eye_closed":
             if self._eye_state_duration_ms:
+                print(self._eye_state)
+                print(self._eye_state_duration_ms)
                 if self._eye_state_duration_ms >= self._dash_ms:
                     self._eye_state = None
                     self._eye_state_duration_ms = 0
@@ -52,9 +54,11 @@ class BlinksAnalyzer:
                     self._eye_state_duration_ms = 0
 
                     return None
-        # Eyes are closed
-        elif self._eye_state == "eye_closed":
+        # Eyes are opened
+        elif self._eye_state == "eye_opened":
             if self._eye_state_duration_ms:
+                print(self._eye_state)
+                print(self._eye_state_duration_ms)
                 if self._eye_state_duration_ms >= self._word_gap_ms:
                     self._eye_state = None
                     self._eye_state_duration_ms = 0

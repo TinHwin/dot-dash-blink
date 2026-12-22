@@ -69,6 +69,7 @@ function Camera() {
 
     const eyeStateRef = useRef("eye_opened");
     const eyeStateTimestampRef = useRef(0);
+    const eyeStateCurrentTimestampRef = useRef(0);
 
     const websocketRef = useRef(null);
 
@@ -130,7 +131,7 @@ function Camera() {
     };
 
     // EAR below threshold is considers blinking.
-    const EAR_THRESHOLD = 0.2
+    const EAR_THRESHOLD = 0.20
 
     const isEyeBlinking = (faceLandmarks) => {
         const leftEyeEAR = calculateEyeAspectRatio(
@@ -149,24 +150,26 @@ function Camera() {
         const isBlinking = isEyeBlinking(faceLandmarks);
 
         // Eye transition from opened to closed
-        if (isBlinking && eyeStateRef.current === "eye_opened") {
+        if (isBlinking == true && eyeStateRef.current === "eye_opened") {
             eyeStateRef.current = "eye_closed";
-            
+
             const eyeOpenedDurationMS = timestampMS - eyeStateTimestampRef.current;
 
             eyeStateTimestampRef.current = timestampMS;
 
-            sendEyeState("eye_closed", eyeOpenedDurationMS);
-        } 
+            console.log(eyeOpenedDurationMS)
+            sendEyeState("eye_opened", eyeOpenedDurationMS);
+        }
         // Eye transition from closed to opened
-        else if (!isBlinking && eyeStateRef.current === "eye_closed") {
+        else if (isBlinking == false && eyeStateRef.current === "eye_closed") {
             eyeStateRef.current = "eye_opened";
 
             const eyeClosedDurationMS = timestampMS - eyeStateTimestampRef.current
 
             eyeStateTimestampRef.current = timestampMS;
 
-            sendEyeState("eye_opened", eyeClosedDurationMS);
+            console.log(eyeClosedDurationMS)
+            sendEyeState("eye_closed", eyeClosedDurationMS);
         }
     };
 
@@ -194,7 +197,7 @@ function Camera() {
 
         return () => {
             ws.close();
-            
+
             websocketRef.current = null;
         }
     }, []);
@@ -205,7 +208,9 @@ function Camera() {
 
             return
         }
-        
+
+        eyeStateCurrentTimestampRef.current = 0
+
         console.log(eyeState, eyeStateDurationMS)
         websocketRef.current.send(JSON.stringify({
             eye_state: eyeState,
@@ -490,37 +495,6 @@ function Camera() {
         lastVideoTimeRef.current = -1;
     }
 
-    const sendFaceLandmarkerResult = async (faceLandmarkerResult, timestampMS) => {
-        try {
-            const response = await fetch(
-                `${VITE_API_URL}/face/face-landmarker-result`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        timestamp_ms: timestampMS,
-                        face_landmarks: faceLandmarkerResult.faceLandmarks,
-                        face_blendshapes: faceLandmarkerResult.faceBlendshapes
-                    })
-                }
-            )
-
-            console.log("HTTP Status:", response.status);
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(JSON.stringify(data));
-            }
-
-            console.log("FastAPI Response:", data);
-        } catch (error) {
-            console.error("Error Sending Face Landmarks:", error);
-        }
-    }
-
     const resetMorseBuffer = async () => {
         try {
             const response = await fetch(
@@ -613,13 +587,9 @@ function Camera() {
                 timestampMS
             );
 
-            //if (timestampMS - lastFaceLandmarkerResultRef.current >= 100) {
-              //  lastFaceLandmarkerResultRef.current = timestampMS
-
-                // sendFaceLandmarkerResult(faceLandmarkerResult, timestampMS)
-            //}
-
             if (faceLandmarkerResult.faceLandmarks.length > 0) {
+                eyeStateCurrentTimestampRef.current = timestampMS - eyeStateTimestampRef.current
+
                 detectEyeTransition(faceLandmarkerResult.faceLandmarks[0], timestampMS)
 
                 drawFaceLandmarks(drawingUtilsRef.current, faceLandmarkerResult.faceLandmarks[0])
@@ -713,6 +683,20 @@ function Camera() {
                                     {formatVideoTimestamp(lastVideoTimeRef.current)}
                                 </p>
                             </div>
+                        </div>
+                        <div
+                            className='absolute bottom-6 h-fit justify-center left-6 origin-bottom'
+                        >
+                            <p
+                                className='leading-none m-0 p-0 font-semibold text-white'
+                            >
+                                {eyeStateRef.current}
+                            </p>
+                            <p
+                                className='leading-none m-0 p-0 font-semibold text-white'
+                            >
+                                {eyeStateCurrentTimestampRef.current}
+                            </p>
                         </div>
                         <div
                             className='absolute bottom-6 flex flex-row gap-4 h-fit origin-bottom-right right-6 w-fit'
