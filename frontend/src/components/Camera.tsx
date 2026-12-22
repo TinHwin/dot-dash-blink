@@ -235,8 +235,6 @@ function Camera() {
             return
         }
 
-        eyeStateCurrentTimestampRef.current = 0
-
         console.log(eyeState, eyeStateDurationMS)
         websocketRef.current.send(JSON.stringify({
             eye_state: eyeState,
@@ -573,10 +571,10 @@ function Camera() {
     }
 
     const drawFaceLandmarks = (drawingUtils, faceLandmarks) => {
-        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, { color: '#FF3030' });
-        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, { color: '#30FF30' });
-        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS, { color: '#FF3030' });
-        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS, { color: '#30FF30' });
+        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, { color: 'white' });
+        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, { color: 'white' });
+        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS, { color: 'white' });
+        drawingUtils.drawConnectors(faceLandmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS, { color: 'white' });
     }
 
     useEffect(() => {
@@ -710,20 +708,23 @@ function Camera() {
                                 </p>
                             </div>
                         </div>
-                        <div
-                            className='absolute bottom-6 h-fit justify-center left-6 origin-bottom'
-                        >
-                            <p
-                                className='leading-none m-0 p-0 font-semibold text-white'
+                        {isCameraEnabled ? (
+                            <div
+                                className='absolute bottom-6 flex flex-col items-center justify-between origin-center top-6 w-full'
                             >
-                                {eyeStateRef.current}
-                            </p>
-                            <p
-                                className='leading-none m-0 p-0 font-semibold text-white'
-                            >
-                                {eyeStateCurrentTimestampRef.current}
-                            </p>
-                        </div>
+                                <p
+                                    className='leading-none m-0 p-0 font-semibold text-white'
+                                >
+                                    {eyeStateRef.current === "eye_opened" ? "Eyes Open" : "Eyes Close"}
+                                </p>
+                                <p
+                                    className='leading-none m-0 p-0 font-semibold text-white'
+                                >
+                                    {Math.round(eyeStateCurrentTimestampRef.current)}ms
+                                </p>
+                            </div>
+                        ) : (<div></div>)}
+
                         <div
                             className='absolute bottom-6 flex flex-row gap-4 h-fit origin-bottom-right right-6 w-fit'
                         >
